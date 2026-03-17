@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>青鬼風ホラーゲーム</title>
+
+<style>
+
+body{
+background:black;
+color:white;
+text-align:center;
+font-family:sans-serif;
+}
+
+canvas{
+background:#000;
+border:4px solid white;
+}
+
+</style>
+</head>
+<body>
+
+<h2>青鬼から逃げろ</h2>
+<p>矢印キーで移動 / 鍵を取って出口へ</p>
+
+<canvas id="game" width="640" height="512"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const TILE = 32;
+
+const map = [
+
+"####################",
+"#P....#...........G#",
+"#.##..#.#####.###..#",
+"#....##.....#......#",
+"#.####.#####.#.###.#",
+"#.#..........#...#.#",
+"#.#.######.#.###.#.#",
+"#.#......#.#.....#.#",
+"#.####.#.#.#######.#",
+"#....#.#.#.........#",
+"#.##.#.#.#####.###.#",
+"#.#..#.#.....#.#...#",
+"#.#..#.#####.#.#.#.#",
+"#.#......K...#.#.#.#",
+"#.############.#.#.#",
+"#..............#..O#",
+"####################"
+
+];
+
+let player={x:0,y:0};
+let oni={x:0,y:0};
+let key={x:0,y:0};
+let goal={x:0,y:0};
+
+let keyGot=false;
+
+map.forEach((row,y)=>{
+for(let x=0;x<row.length;x++){
+
+if(row[x]=="P"){player={x,y};}
+if(row[x]=="O"){oni={x,y};}
+if(row[x]=="K"){key={x,y};}
+if(row[x]=="G"){goal={x,y};}
+
+}
+});
+
+const keys={};
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+function isWall(x,y){
+return map[y][x]=="#";
+}
+
+function movePlayer(){
+
+let nx=player.x;
+let ny=player.y;
+
+if(keys["ArrowUp"])ny--;
+if(keys["ArrowDown"])ny++;
+if(keys["ArrowLeft"])nx--;
+if(keys["ArrowRight"])nx++;
+
+if(!isWall(nx,ny)){
+player.x=nx;
+player.y=ny;
+}
+
+}
+
+function moveOni(){
+
+let dx=player.x-oni.x;
+let dy=player.y-oni.y;
+
+let nx=oni.x;
+let ny=oni.y;
+
+if(Math.abs(dx)>Math.abs(dy)){
+nx+=Math.sign(dx);
+}else{
+ny+=Math.sign(dy);
+}
+
+if(!isWall(nx,ny)){
+oni.x=nx;
+oni.y=ny;
+}
+
+}
+
+function update(){
+
+movePlayer();
+moveOni();
+
+if(player.x==key.x && player.y==key.y){
+keyGot=true;
+}
+
+if(player.x==oni.x && player.y==oni.y){
+alert("青鬼につかまった… GAME OVER");
+location.reload();
+}
+
+if(player.x==goal.x && player.y==goal.y && keyGot){
+alert("脱出成功！！！");
+location.reload();
+}
+
+}
+
+function drawMap(){
+
+for(let y=0;y<map.length;y++){
+for(let x=0;x<map[y].length;x++){
+
+if(map[y][x]=="#"){
+ctx.fillStyle="#444";
+ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
+}
+
+}
+}
+
+}
+
+function draw(){
+
+ctx.fillStyle="black";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+drawMap();
+
+if(!keyGot){
+ctx.fillStyle="yellow";
+ctx.fillRect(key.x*TILE,key.y*TILE,TILE,TILE);
+}
+
+ctx.fillStyle="green";
+ctx.fillRect(goal.x*TILE,goal.y*TILE,TILE,TILE);
+
+ctx.fillStyle="red";
+ctx.fillRect(player.x*TILE,player.y*TILE,TILE,TILE);
+
+ctx.fillStyle="blue";
+ctx.fillRect(oni.x*TILE,oni.y*TILE,TILE,TILE);
+
+drawLight();
+
+}
+
+function drawLight(){
+
+ctx.fillStyle="rgba(0,0,0,0.9)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+let lightX = player.x*TILE+16;
+let lightY = player.y*TILE+16;
+
+let gradient = ctx.createRadialGradient(
+lightX,lightY,20,
+lightX,lightY,120
+);
+
+gradient.addColorStop(0,"rgba(0,0,0,0)");
+gradient.addColorStop(1,"rgba(0,0,0,0.95)");
+
+ctx.globalCompositeOperation="destination-out";
+ctx.fillStyle=gradient;
+
+ctx.beginPath();
+ctx.arc(lightX,lightY,120,0,Math.PI*2);
+ctx.fill();
+
+ctx.globalCompositeOperation="source-over";
+
+}
+
+function loop(){
+
+update();
+draw();
+
+requestAnimationFrame(loop);
+
+}
+
+loop();
+
+</script>
+
+</body>
+</html>
